@@ -75,6 +75,26 @@ pub fn derive_struct_impl(
     let extension_field_count = extension_metadata.len();
     let extensible = config.constraints.extensible;
 
+    let extension_groups = field_configs.iter().filter(|field| field.is_extension()).map(|field| {
+        if field.extension_addition_group {
+            let field_type = &field.field.ty;
+            quote!(Some(<#field_type as #crate_root::AsnType>::JER_ARRAY_COMPONENTS))
+        } else {
+            quote!(None)
+        }
+    });
+    let array_components = (!config.delegate).then(|| quote! {
+        const JER_ARRAY_COMPONENTS: usize = {
+            let groups = <Self as #crate_root::types::Constructed<#root_field_count, #extension_field_count>>::JER_EXTENSION_GROUPS;
+            let mut count = #root_field_count;
+            let mut index = 0;
+            while index < groups.len() {
+                count += match groups[index] { Some(len) => len, None => 1 };
+                index += 1;
+            }
+            count
+        };
+    });
     let constructed_impl = (!config.delegate).then(|| {
         quote! {
             #[automatically_derived]
@@ -83,6 +103,7 @@ pub fn derive_struct_impl(
                     #(#field_metadata),*
                 ]);
                 const IS_EXTENSIBLE: bool = #extensible;
+                const JER_EXTENSION_GROUPS: [Option<usize>; #extension_field_count] = [#(#extension_groups),*];
                 const EXTENDED_FIELDS: Option<#crate_root::types::fields::Fields<#extension_field_count>> = #extended_fields_def;
             }
         }
@@ -114,6 +135,8 @@ pub fn derive_struct_impl(
         |id| quote!(const IDENTIFIER: #crate_root::types::Identifier = #crate_root::types::Identifier(Some(#id));),
     );
 
+    let jer = config.jer.definition(crate_root);
+
     Ok(quote! {
         #constructed_impl
 
@@ -124,6 +147,8 @@ pub fn derive_struct_impl(
 
                 #tag
             };
+            #jer
+            #array_components
             #alt_identifier
             #constraints_def
         }

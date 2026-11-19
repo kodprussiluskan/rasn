@@ -1,7 +1,70 @@
 //! JSON Encoding Rules.
+//!
+//! The derives accept `#[rasn(jer(...))]` for hand-written Rust types. Use
+//! `array` for SEQUENCE, `base64` for OCTET STRING, `object` for SET OF,
+//! and `unwrapped` for CHOICE. Use `name("identifier", "member name")`
+//! on the containing type and `text("identifier", "enum label")` on an
+//! ENUMERATED type. A delegate can override an inherited representation
+//! with `default` or cancel inherited enum labels with `no_text`.
 
 pub mod de;
 pub mod enc;
+mod value;
+
+/// JER representation selected by the final encoding instructions for a type.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Representation {
+    /// Use the default representation, overriding an inherited instruction.
+    Default,
+    /// Encode a SEQUENCE as an array.
+    Array,
+    /// Encode an OCTET STRING as Base64.
+    Base64,
+    /// Encode a SET OF key/value pairs as an object.
+    Object,
+    /// Encode a CHOICE as the selected alternative directly.
+    Unwrapped,
+}
+
+/// Effective JER instructions supplied by a derive or by a generated type.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Instructions {
+    /// Override for this occurrence, if any.
+    pub representation: Option<Representation>,
+    /// ASN.1 component identifiers and their replacement JSON names.
+    pub names: &'static [(&'static str, &'static str)],
+    /// Enumeration identifier replacements. An empty table cancels inherited TEXT.
+    pub text: Option<&'static [(&'static str, &'static str)]>,
+}
+
+impl Instructions {
+    const ARRAY: Self = Self {
+        representation: Some(Representation::Array),
+        ..Self::NONE
+    };
+
+    /// Empty instruction set.
+    pub const NONE: Self = Self {
+        representation: None,
+        names: &[],
+        text: None,
+    };
+
+    fn inherit(self, inner: Self) -> Self {
+        Self {
+            representation: self.representation.or(inner.representation),
+            names: if self.names.is_empty() { inner.names } else { self.names },
+            text: self.text.or(inner.text),
+        }
+    }
+}
+
+fn rename<'a>(replacements: &[(&str, &'a str)], identifier: &'a str) -> &'a str {
+    replacements
+        .iter()
+        .find_map(|&(source, target)| (source == identifier).then_some(target))
+        .unwrap_or(identifier)
+}
 
 /// Attempts to decode `T` from `input` using JER.
 /// # Errors

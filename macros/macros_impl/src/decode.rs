@@ -287,6 +287,12 @@ pub fn derive_struct_impl(
             decode_impl
         };
 
+    let decode_impl = if config.jer.is_empty() {
+        decode_impl
+    } else {
+        quote!(decoder.with_jer(<Self as #crate_root::AsnType>::JER_INSTRUCTIONS, |decoder| { #decode_impl }))
+    };
+
     Ok(quote! {
         impl #impl_generics #crate_root::Decode for #name #ty_generics #where_clause {
             fn decode_with_tag_and_constraints<_DECODER: #crate_root::Decoder>(decoder: &mut _DECODER, tag: #crate_root::types::Tag, constraints: &#crate_root::types::Constraints) -> core::result::Result<Self, _DECODER::Error> {

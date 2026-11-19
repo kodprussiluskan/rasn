@@ -2,9 +2,13 @@
 
 use alloc::string::ToString;
 
-use serde_json::{Map, Value};
+use alloc::collections::BTreeMap;
+use serde_json::Map;
 
-pub(crate) type ValueMap = Map<alloc::string::String, Value>;
+use super::{Instructions, Representation, rename, value::Value};
+use base64::Engine as _;
+
+pub(crate) type ValueMap = Map<alloc::string::String, serde_json::Value>;
 
 use crate::{
     error::{EncodeError, JerEncodeErrorKind},
@@ -16,8 +20,11 @@ use crate::types::RealType;
 /// Encodes Rust structures into JSON Encoding Rules data.
 pub struct Encoder {
     stack: alloc::vec::Vec<&'static str>,
-    constructed_stack: alloc::vec::Vec<ValueMap>,
+    constructed_stack: alloc::vec::Vec<BTreeMap<alloc::string::String, Value>>,
     root_value: Option<Value>,
+    instructions: Instructions,
+    object_pair: bool,
+    sequence_array: bool,
 }
 
 impl Default for Encoder {
@@ -33,14 +40,25 @@ impl Encoder {
             stack: alloc::vec![],
             constructed_stack: alloc::vec![],
             root_value: None,
+            instructions: Instructions::NONE,
+            object_pair: false,
+            sequence_array: false,
         }
     }
 
     /// Returns the complete encoded JSON value, consuming the encoder.
-    pub fn to_json(self) -> Result<Value, EncodeError> {
-        Ok(self
-            .root_value
-            .ok_or(JerEncodeErrorKind::NoRootValueFound)?)
+    ///
+    /// Returns an error if a JER OBJECT contains repeated member names. Use
+    /// [crate::jer::encode] to serialize those members to JSON text.
+    pub fn to_json(self) -> Result<serde_json::Value, EncodeError> {
+        self.into_value()?
+            .into_json()
+            .map_err(|msg| JerEncodeErrorKind::JsonEncoder { msg: msg.into() }.into())
+    }
+
+    fn into_value(self) -> Result<Value, EncodeError> {
+        self.root_value
+            .ok_or_else(|| JerEncodeErrorKind::NoRootValueFound.into())
     }
 
     /// Returns the complete encoded JSON value formatted to a string, consuming the encoder.
@@ -72,6 +90,18 @@ impl crate::Encoder<'_> for Encoder {
 
     type Error = EncodeError;
     type AnyEncoder<'this, const R: usize, const E: usize> = Encoder;
+
+    fn with_jer<T>(
+        &mut self,
+        instructions: Instructions,
+        encode: impl FnOnce(&mut Self) -> Result<T, Self::Error>,
+    ) -> Result<T, Self::Error> {
+        let previous = self.instructions;
+        self.instructions = previous.inherit(instructions);
+        let result = encode(self);
+        self.instructions = previous;
+        result
+    }
 
     fn encode_any(
         &mut self,
@@ -114,10 +144,10 @@ impl crate::Encoder<'_> for Encoder {
         let json_value = if fixed {
             Value::String(bytes)
         } else {
-            let mut value_map = ValueMap::new();
-            value_map.insert("value".into(), bytes.into());
+            let mut value_map = BTreeMap::new();
+            value_map.insert("value".into(), Value::String(bytes));
             value_map.insert("length".into(), Value::Number(value.len().into()));
-            Value::Object(value_map)
+            Value::Object(value_map.into_iter().collect())
         };
         self.update_root_or_constructed(json_value)
     }
@@ -128,9 +158,9 @@ impl crate::Encoder<'_> for Encoder {
         value: &E,
         _: Identifier,
     ) -> Result<Self::Ok, Self::Error> {
-        self.update_root_or_constructed(Value::String(alloc::string::String::from(
-            value.identifier(),
-        )))
+        let instructions = core::mem::take(&mut self.instructions).inherit(E::JER_INSTRUCTIONS);
+        let text = rename(instructions.text.unwrap_or_default(), value.identifier());
+        self.update_root_or_constructed(Value::String(text.into()))
     }
 
     fn encode_object_identifier(
@@ -191,7 +221,7 @@ impl crate::Encoder<'_> for Encoder {
         } else if as_float.is_zero() && as_float.is_sign_negative() {
             self.update_root_or_constructed(Value::String("-0".into()))
         } else if let Some(number) = as_float.to_f64().and_then(serde_json::Number::from_f64) {
-            self.update_root_or_constructed(number.into())
+            self.update_root_or_constructed(Value::Number(number))
         } else {
             Err(JerEncodeErrorKind::ExceedsSupportedRealRange.into())
         }
@@ -208,6 +238,10 @@ impl crate::Encoder<'_> for Encoder {
         value: &[u8],
         _: Identifier,
     ) -> Result<Self::Ok, Self::Error> {
+        if core::mem::take(&mut self.instructions).representation == Some(Representation::Base64) {
+            let encoded = base64::engine::general_purpose::STANDARD.encode(value);
+            return self.update_root_or_constructed(Value::String(encoded));
+        }
         self.update_root_or_constructed(Value::String(value.iter().fold(
             alloc::string::String::new(),
             |mut acc, bit| {
@@ -389,26 +423,58 @@ impl crate::Encoder<'_> for Encoder {
         C: crate::types::Constructed<RL, EL>,
         F: FnOnce(&mut Self::AnyEncoder<'b, RL, EL>) -> Result<(), Self::Error>,
     {
-        let mut field_names = C::FIELDS
+        let instructions = core::mem::take(&mut self.instructions);
+        let object_pair = core::mem::take(&mut self.object_pair);
+        if object_pair
+            && (RL != 2
+                || EL != 0
+                || C::IS_EXTENSIBLE
+                || C::FIELDS.iter().any(|field| field.presence.is_optional_or_default()))
+        {
+            return Err(object_pair_error());
+        }
+        let field_names = C::FIELDS
             .iter()
-            .map(|f| f.name)
-            .collect::<alloc::vec::Vec<&str>>();
-        if let Some(extended_fields) = C::EXTENDED_FIELDS {
-            field_names.extend(extended_fields.iter().map(|f| f.name));
-        }
-        field_names.reverse();
-        for name in field_names {
-            self.stack.push(name);
-        }
-        self.constructed_stack.push(ValueMap::new());
-        (encoder_scope)(self)?;
-        let value_map =
-            self.constructed_stack
-                .pop()
-                .ok_or_else(|| JerEncodeErrorKind::JsonEncoder {
-                    msg: "Internal stack mismatch!".into(),
-                })?;
-        self.update_root_or_constructed(Value::Object(value_map))
+            .chain(C::EXTENDED_FIELDS.iter().flat_map(|fields| fields.iter()))
+            .map(|field| rename(instructions.names, field.name))
+            .collect::<alloc::vec::Vec<_>>();
+        self.stack.extend(field_names.iter().rev().copied());
+        self.constructed_stack.push(BTreeMap::new());
+        let array = instructions.representation == Some(Representation::Array);
+        let previous = core::mem::replace(&mut self.sequence_array, array);
+        let result = (encoder_scope)(self);
+        self.sequence_array = previous;
+        result?;
+        let mut value_map = self
+            .constructed_stack
+            .pop()
+            .ok_or_else(|| JerEncodeErrorKind::JsonEncoder {
+                msg: "Internal stack mismatch!".into(),
+            })?;
+        let value = if object_pair || array {
+            let mut slots = alloc::vec::Vec::new();
+            for (index, name) in field_names.into_iter().enumerate() {
+                let value = value_map.remove(name);
+                let width = index
+                    .checked_sub(RL)
+                    .and_then(|extension| C::JER_EXTENSION_GROUPS[extension]);
+                match (width, value) {
+                    (Some(_), Some(Value::Array(group))) => slots.extend(group),
+                    (Some(width), None) => slots.extend(core::iter::repeat_n(Value::Null, width)),
+                    (None, value) => slots.push(value.unwrap_or(Value::Null)),
+                    (Some(_), Some(_)) => {
+                        return Err(JerEncodeErrorKind::JsonEncoder {
+                            msg: "invalid JER ARRAY extension addition group".into(),
+                        }
+                        .into());
+                    }
+                }
+            }
+            Value::Array(slots)
+        } else {
+            Value::Object(value_map.into_iter().collect())
+        };
+        self.update_root_or_constructed(value)
     }
 
     fn encode_sequence_of<E: crate::Encode>(
@@ -418,14 +484,11 @@ impl crate::Encoder<'_> for Encoder {
         _c: &crate::types::Constraints,
         _: Identifier,
     ) -> Result<Self::Ok, Self::Error> {
-        self.update_root_or_constructed(Value::Array(value.iter().try_fold(
-            alloc::vec![],
-            |mut acc, v| {
-                let mut item_encoder = Self::new();
-                v.encode(&mut item_encoder)
-                    .and(item_encoder.to_json().map(|rv| acc.push(rv)).map(|_| acc))
-            },
-        )?))
+        self.update_root_or_constructed(Value::Array(value.iter().try_fold(alloc::vec![], |mut acc, v| {
+            let mut item_encoder = Self::new();
+            v.encode(&mut item_encoder)
+                .and(item_encoder.into_value().map(|rv| acc.push(rv)).map(|_| acc))
+        })?))
     }
 
     fn encode_set<'b, const RL: usize, const EL: usize, C, F>(
@@ -438,6 +501,9 @@ impl crate::Encoder<'_> for Encoder {
         C: crate::types::Constructed<RL, EL>,
         F: FnOnce(&mut Self::AnyEncoder<'b, RL, EL>) -> Result<(), Self::Error>,
     {
+        if self.object_pair {
+            return Err(object_pair_error());
+        }
         self.encode_sequence::<RL, EL, C, F>(tag, value, Identifier::EMPTY)
     }
 
@@ -448,14 +514,35 @@ impl crate::Encoder<'_> for Encoder {
         _c: &crate::types::Constraints,
         _: Identifier,
     ) -> Result<Self::Ok, Self::Error> {
-        self.update_root_or_constructed(Value::Array(value.to_vec().iter().try_fold(
-            alloc::vec![],
-            |mut acc, v| {
-                let mut item_encoder = Self::new();
-                v.encode(&mut item_encoder)
-                    .and(item_encoder.to_json().map(|rv| acc.push(rv)).map(|_| acc))
-            },
-        )?))
+        let object = core::mem::take(&mut self.instructions).representation == Some(Representation::Object);
+        let mut items = alloc::vec::Vec::with_capacity(value.len());
+        for item in value.iter() {
+            let mut encoder = Self::new();
+            encoder.object_pair = object;
+            item.encode(&mut encoder)?;
+            if encoder.object_pair {
+                return Err(object_pair_error());
+            }
+            items.push(encoder.into_value()?);
+        }
+        let value = if object {
+            let entries = items
+                .into_iter()
+                .map(|item| {
+                    let Value::Array(pair) = item else {
+                        return Err(object_pair_error());
+                    };
+                    let Ok([Value::String(key), value]) = <[_; 2]>::try_from(pair) else {
+                        return Err(object_pair_error());
+                    };
+                    Ok((key, value))
+                })
+                .collect::<Result<_, EncodeError>>()?;
+            Value::Object(entries)
+        } else {
+            Value::Array(items)
+        };
+        self.update_root_or_constructed(value)
     }
 
     fn encode_some<E: crate::Encode>(
@@ -493,6 +580,12 @@ impl crate::Encoder<'_> for Encoder {
         encode_fn: impl FnOnce(&mut Self) -> Result<Tag, Self::Error>,
         _: Identifier,
     ) -> Result<Self::Ok, Self::Error> {
+        let instructions = core::mem::take(&mut self.instructions).inherit(E::JER_INSTRUCTIONS);
+        if instructions.representation == Some(Representation::Unwrapped) {
+            let mut inner = Self::new();
+            encode_fn(&mut inner)?;
+            return self.update_root_or_constructed(inner.into_value()?);
+        }
         let variants = variants::Variants::from_slice(
             &[E::VARIANTS, E::EXTENDED_VARIANTS.unwrap_or(&[])].concat(),
         );
@@ -508,10 +601,10 @@ impl crate::Encoder<'_> for Encoder {
             .ok_or_else(|| crate::error::EncodeError::variant_not_in_choice(self.codec()))?;
 
         if variants.is_empty() {
-            self.update_root_or_constructed(Value::Object(ValueMap::new()))
+            self.update_root_or_constructed(Value::Object(alloc::vec![]))
         } else {
-            self.constructed_stack.push(ValueMap::new());
-            self.stack.push(identifier);
+            self.constructed_stack.push(BTreeMap::new());
+            self.stack.push(rename(instructions.names, identifier));
             (encode_fn)(self)?;
             let value_map =
                 self.constructed_stack
@@ -519,7 +612,7 @@ impl crate::Encoder<'_> for Encoder {
                     .ok_or_else(|| JerEncodeErrorKind::JsonEncoder {
                         msg: "Internal stack mismatch!".into(),
                     })?;
-            self.update_root_or_constructed(Value::Object(value_map))
+            self.update_root_or_constructed(Value::Object(value_map.into_iter().collect()))
         }
     }
 
@@ -541,6 +634,14 @@ impl crate::Encoder<'_> for Encoder {
     where
         E: crate::Encode + crate::types::Constructed<RL, EL>,
     {
+        if self.sequence_array
+            && let Some(value) = value
+        {
+            let mut encoder = Self::new();
+            encoder.instructions = Instructions::ARRAY;
+            value.encode(&mut encoder)?;
+            return self.update_root_or_constructed(encoder.into_value()?);
+        }
         match value {
             Some(v) => v.encode(self),
             None => self.encode_none::<E>(Identifier::EMPTY),
@@ -550,4 +651,11 @@ impl crate::Encoder<'_> for Encoder {
     fn codec(&self) -> crate::Codec {
         crate::Codec::Jer
     }
+}
+
+fn object_pair_error() -> EncodeError {
+    JerEncodeErrorKind::JsonEncoder {
+        msg: "JER OBJECT requires an unextensible SEQUENCE with two required components and a string key".into(),
+    }
+    .into()
 }

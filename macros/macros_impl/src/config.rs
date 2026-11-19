@@ -225,8 +225,87 @@ impl Constraints {
     }
 }
 
+#[derive(Clone, Debug, Default)]
+pub struct JerConfig {
+    representation: Option<syn::Ident>,
+    names: Vec<(LitStr, LitStr)>,
+    text: Option<Vec<(LitStr, LitStr)>>,
+}
+
+impl JerConfig {
+    fn parse(&mut self, meta: syn::meta::ParseNestedMeta<'_>) -> syn::Result<()> {
+        let Some(ident) = meta.path.get_ident() else {
+            return Err(meta.error("expected a JER instruction"));
+        };
+        let repr = match ident.to_string().as_str() {
+            "default" => "Default",
+            "array" => "Array",
+            "base64" => "Base64",
+            "object" => "Object",
+            "unwrapped" => "Unwrapped",
+            "no_text" => {
+                self.text = Some(Vec::new());
+                return Ok(());
+            }
+            option @ ("name" | "text") => {
+                let content;
+                syn::parenthesized!(content in meta.input);
+                let from = content.parse()?;
+                content.parse::<syn::Token![,]>()?;
+                let to = content.parse()?;
+                if !content.is_empty() {
+                    return Err(content.error("expected a pair of string literals"));
+                }
+                let pairs = if option == "name" {
+                    &mut self.names
+                } else {
+                    self.text.get_or_insert_with(Vec::new)
+                };
+                pairs.push((from, to));
+                return Ok(());
+            }
+            _ => return Err(meta.error("unknown JER instruction")),
+        };
+        if self.representation.is_some() {
+            return Err(meta.error("only one JER representation can be specified"));
+        }
+        self.representation = Some(syn::Ident::new(repr, ident.span()));
+        Ok(())
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.representation.is_none() && self.names.is_empty() && self.text.is_none()
+    }
+
+    pub fn definition(&self, crate_root: &syn::Path) -> Option<proc_macro2::TokenStream> {
+        if self.is_empty() {
+            return None;
+        }
+        let representation = self.representation.as_ref().map_or_else(
+            || quote!(None),
+            |repr| quote!(Some(#crate_root::jer::Representation::#repr)),
+        );
+        let names = self.names.iter().map(|(from, to)| quote!((#from, #to)));
+        let text = self.text.as_ref().map_or_else(
+            || quote!(None),
+            |pairs| {
+                let pairs = pairs.iter().map(|(from, to)| quote!((#from, #to)));
+                quote!(Some(&[#(#pairs),*]))
+            },
+        );
+        Some(quote!(
+            const JER_INSTRUCTIONS: #crate_root::jer::Instructions = #crate_root::jer::Instructions {
+                representation: #representation,
+                names: &[#(#names),*],
+                text: #text,
+            };
+        ))
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Config {
+    pub jer: JerConfig,
     pub crate_root: Path,
     pub identifier: Option<syn::LitStr>,
     pub enumerated: bool,
@@ -241,6 +320,7 @@ pub struct Config {
 impl Config {
     pub fn from_attributes(input: &syn::DeriveInput) -> syn::Result<Self> {
         let mut choice = false;
+        let mut jer = JerConfig::default();
         let mut set = false;
         let mut crate_root = None;
         let mut identifier = None;
@@ -270,6 +350,8 @@ impl Config {
                     } else if path.is_ident("identifier") {
                         let value = meta.value()?;
                         identifier = Some(value.parse()?);
+                    } else if path.is_ident("jer") {
+                        meta.parse_nested_meta(|meta| jer.parse(meta))?;
                     } else if path.is_ident("enumerated") {
                         enumerated = true;
                     } else if path.is_ident("choice") {
@@ -357,6 +439,7 @@ impl Config {
         }
 
         Ok(Self {
+            jer,
             automatic_tags,
             choice,
             delegate,

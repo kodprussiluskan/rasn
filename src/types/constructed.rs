@@ -10,6 +10,9 @@ pub trait Constructed<const RL: usize = 0, const EL: usize = 0> {
     const IS_EXTENSIBLE: bool = false;
     /// Fields contained in the list of extensions.
     const EXTENDED_FIELDS: Option<super::fields::Fields<EL>> = None;
+    /// JER ARRAY widths of the extension addition groups, in extension order.
+    #[doc(hidden)]
+    const JER_EXTENSION_GROUPS: [Option<usize>; EL] = [None; EL];
 }
 
 ///  The `SEQUENCE OF` type.

@@ -179,6 +179,15 @@ pub trait Decoder<const RCL: usize = 0, const ECL: usize = 0>: Sized {
     #[must_use]
     fn codec(&self) -> crate::Codec;
 
+    /// Apply JER instructions to one ASN.1 value.
+    fn with_jer<T>(
+        &mut self,
+        _instructions: crate::jer::Instructions,
+        decode: impl FnOnce(&mut Self) -> Result<T, Self::Error>,
+    ) -> Result<T, Self::Error> {
+        decode(self)
+    }
+
     /// Decode an unknown ASN.1 value identified by `tag` from the available input.
     fn decode_any(&mut self, tag: Tag) -> Result<types::Any, Self::Error>;
     /// Decode a `BIT STRING` identified by `tag` from the available input.

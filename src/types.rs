@@ -79,6 +79,13 @@ pub trait AsnType {
     /// if not identical with the identifier of `Self`
     const IDENTIFIER: Identifier = Identifier::EMPTY;
 
+    /// JER encoding instructions declared on this type.
+    const JER_INSTRUCTIONS: crate::jer::Instructions = crate::jer::Instructions::NONE;
+
+    /// Number of JER ARRAY positions occupied by this sequence.
+    #[doc(hidden)]
+    const JER_ARRAY_COMPONENTS: usize = 0;
+
     /// Whether the type is choice type. PER/OER encoding rules require this knowledge.
     const IS_CHOICE: bool = false;
 
@@ -298,6 +305,7 @@ impl AsnType for str {
 }
 
 impl<T: AsnType> AsnType for &'_ T {
+    const JER_ARRAY_COMPONENTS: usize = T::JER_ARRAY_COMPONENTS;
     const TAG: Tag = T::TAG;
     const TAG_TREE: TagTree = T::TAG_TREE;
     const IDENTIFIER: Identifier = T::IDENTIFIER;
@@ -308,6 +316,7 @@ impl<T: AsnType> AsnType for &'_ T {
 }
 
 impl<T: AsnType> AsnType for Box<T> {
+    const JER_ARRAY_COMPONENTS: usize = T::JER_ARRAY_COMPONENTS;
     const TAG: Tag = T::TAG;
     const TAG_TREE: TagTree = T::TAG_TREE;
     const IDENTIFIER: Identifier = T::IDENTIFIER;
@@ -325,6 +334,7 @@ impl<T: AsnType> AsnType for alloc::vec::Vec<T> {
 }
 
 impl<T: AsnType> AsnType for Option<T> {
+    const JER_ARRAY_COMPONENTS: usize = T::JER_ARRAY_COMPONENTS;
     const TAG: Tag = T::TAG;
     const TAG_TREE: TagTree = T::TAG_TREE;
     const IDENTIFIER: Identifier = T::IDENTIFIER;

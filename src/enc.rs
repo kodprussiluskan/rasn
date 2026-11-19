@@ -123,6 +123,15 @@ pub trait Encoder<'encoder, const RCL: usize = 0, const ECL: usize = 0> {
     /// Returns codec variant of `Codec` that current encoder is encoding.
     fn codec(&self) -> crate::Codec;
 
+    /// Apply JER instructions to one ASN.1 value.
+    fn with_jer<T>(
+        &mut self,
+        _instructions: crate::jer::Instructions,
+        encode: impl FnOnce(&mut Self) -> Result<T, Self::Error>,
+    ) -> Result<T, Self::Error> {
+        encode(self)
+    }
+
     /// Encode an unknown ASN.1 value.
     fn encode_any(
         &mut self,

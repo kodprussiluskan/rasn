@@ -1,6 +1,8 @@
 //! Decoding JSON Encoding Rules data into Rust structures.
 
-use serde_json::Value;
+use super::{Instructions, Representation, rename, value::Value};
+use alloc::collections::BTreeMap;
+use base64::Engine as _;
 
 use crate::{
     Decode,
@@ -29,6 +31,10 @@ pub struct Decoder {
     // `None` = field absent from the JSON object (OPTIONAL not present).
     // `Some(v)` = field present with value `v` (including `Some(Value::Null)` for ASN.1 NULL).
     stack: alloc::vec::Vec<Option<Value>>,
+    instructions: Instructions,
+    object_pair: bool,
+    strict_members: bool,
+    sequence_array: bool,
 }
 
 impl Decoder {
@@ -40,16 +46,24 @@ impl Decoder {
                 crate::Codec::Jer,
             )
         })?;
-        Ok(Self {
-            stack: alloc::vec![Some(root)],
-        })
+        Ok(Self::from_value(root))
     }
 }
 
-impl From<Value> for Decoder {
-    fn from(value: Value) -> Self {
+impl From<serde_json::Value> for Decoder {
+    fn from(value: serde_json::Value) -> Self {
+        Self::from_value(value.into())
+    }
+}
+
+impl Decoder {
+    fn from_value(value: Value) -> Self {
         Self {
             stack: alloc::vec![Some(value)],
+            instructions: Instructions::NONE,
+            object_pair: false,
+            strict_members: false,
+            sequence_array: false,
         }
     }
 }
@@ -58,6 +72,18 @@ impl crate::Decoder for Decoder {
     type Ok = ();
     type Error = DecodeError;
     type AnyDecoder<const R: usize, const E: usize> = Self;
+
+    fn with_jer<T>(
+        &mut self,
+        instructions: Instructions,
+        decode: impl FnOnce(&mut Self) -> Result<T, Self::Error>,
+    ) -> Result<T, Self::Error> {
+        let previous = self.instructions;
+        self.instructions = previous.inherit(instructions);
+        let result = decode(self);
+        self.instructions = previous;
+        result
+    }
 
     fn decode_any(&mut self, _tag: Tag) -> Result<Any, Self::Error> {
         decode_jer_value!(Self::any_from_value, self.stack)
@@ -99,12 +125,10 @@ impl crate::Decoder for Decoder {
                     needed: "object",
                     found: "unknown".into(),
                 })?;
-            let (value, length) = value_map
-                .get("value")
+            let (value, length) = member(value_map, "value")
                 .and_then(|v| v.as_str())
                 .zip(
-                    value_map
-                        .get("length")
+                    member(value_map, "length")
                         .and_then(|l| l.as_number())
                         .and_then(|i| i.as_u64())
                         .map(|i| i as usize),
@@ -155,7 +179,8 @@ impl crate::Decoder for Decoder {
     }
 
     fn decode_enumerated<E: Enumerated>(&mut self, _t: Tag) -> Result<E, Self::Error> {
-        decode_jer_value!(Self::enumerated_from_value, self.stack)
+        let instructions = core::mem::take(&mut self.instructions).inherit(E::JER_INSTRUCTIONS);
+        decode_jer_value!(|value| Self::enumerated_from_value(value, instructions), self.stack)
     }
 
     fn decode_integer<I: crate::types::IntegerType>(
@@ -192,30 +217,87 @@ impl crate::Decoder for Decoder {
         D: Constructed<RC, EC>,
         F: FnOnce(&mut Self) -> Result<D, Self::Error>,
     {
-        let mut last = self
-            .stack
-            .pop()
-            .flatten()
-            .ok_or_else(JerDecodeErrorKind::eoi)?;
-        let value_map = last
-            .as_object_mut()
-            .ok_or_else(|| JerDecodeErrorKind::TypeMismatch {
-                needed: "object",
-                found: "unknown".into(),
-            })?;
-        let mut field_names = D::FIELDS
+        let instructions = core::mem::take(&mut self.instructions);
+        let object_pair = core::mem::take(&mut self.object_pair);
+        let strict_members = core::mem::take(&mut self.strict_members);
+        let last = self.stack.pop().flatten().ok_or_else(JerDecodeErrorKind::eoi)?;
+        let fields = D::FIELDS
             .iter()
-            .map(|f| f.name)
-            .collect::<alloc::vec::Vec<&str>>();
-        if let Some(extended_fields) = D::EXTENDED_FIELDS {
-            field_names.extend(extended_fields.iter().map(|f| f.name));
-        }
-        field_names.reverse();
-        for name in field_names {
-            self.stack.push(value_map.remove(name));
+            .chain(D::EXTENDED_FIELDS.iter().flat_map(|fields| fields.iter()))
+            .collect::<alloc::vec::Vec<_>>();
+        let array = instructions.representation == Some(Representation::Array);
+        if object_pair || array {
+            if object_pair
+                && (RC != 2
+                    || EC != 0
+                    || D::IS_EXTENSIBLE
+                    || fields.iter().any(|field| field.presence.is_optional_or_default()))
+            {
+                return Err(object_pair_error());
+            }
+            let Value::Array(values) = last else {
+                return Err(JerDecodeErrorKind::TypeMismatch {
+                    needed: "array",
+                    found: alloc::format!("{last}"),
+                }
+                .into());
+            };
+            if values.len() > fields.len() && !D::IS_EXTENSIBLE {
+                return Err(DecodeError::custom("too many JER ARRAY components", crate::Codec::Jer));
+            }
+            let mut slots = values.into_iter();
+            let values = fields
+                .iter()
+                .enumerate()
+                .map(|(index, field)| {
+                    if let Some(width) = index
+                        .checked_sub(RC)
+                        .and_then(|extension| D::JER_EXTENSION_GROUPS[extension])
+                    {
+                        let group = (0..width)
+                            .map(|_| slots.next().unwrap_or(Value::Null))
+                            .collect::<alloc::vec::Vec<_>>();
+                        return group
+                            .iter()
+                            .any(|value| !value.is_null())
+                            .then_some(Value::Array(group));
+                    }
+                    slots.next().filter(|value| {
+                        object_pair || !value.is_null() || (index < RC && !field.presence.is_optional_or_default())
+                    })
+                })
+                .collect::<alloc::vec::Vec<_>>();
+            self.stack.extend(values.into_iter().rev());
+        } else {
+            let Value::Object(entries) = last else {
+                return Err(JerDecodeErrorKind::TypeMismatch {
+                    needed: "object",
+                    found: alloc::format!("{last}"),
+                }
+                .into());
+            };
+            if strict_members
+                && entries.iter().any(|(name, _)| {
+                    !fields
+                        .iter()
+                        .any(|field| rename(instructions.names, field.name) == name)
+                })
+            {
+                return Err(unknown_choice_member());
+            }
+            let mut entries = entries.into_iter().collect::<BTreeMap<_, _>>();
+            self.stack.extend(
+                fields
+                    .into_iter()
+                    .rev()
+                    .map(|field| entries.remove(rename(instructions.names, field.name))),
+            );
         }
 
-        (decode_fn)(self)
+        let previous = core::mem::replace(&mut self.sequence_array, array);
+        let result = (decode_fn)(self);
+        self.sequence_array = previous;
+        result
     }
 
     fn decode_sequence_of<D: crate::Decode>(
@@ -231,7 +313,8 @@ impl crate::Decoder for Decoder {
         _t: Tag,
         _c: &Constraints,
     ) -> Result<SetOf<D>, Self::Error> {
-        decode_jer_value!(|v| self.set_of_from_value(v), self.stack)
+        let object = core::mem::take(&mut self.instructions).representation == Some(Representation::Object);
+        decode_jer_value!(|v| self.set_of_from_value(v, object), self.stack)
     }
 
     fn decode_octet_string<'b, T: From<alloc::vec::Vec<u8>> + From<&'b [u8]>>(
@@ -239,6 +322,27 @@ impl crate::Decoder for Decoder {
         _: Tag,
         _c: &Constraints,
     ) -> Result<T, Self::Error> {
+        if core::mem::take(&mut self.instructions).representation == Some(Representation::Base64) {
+            return decode_jer_value!(
+                |value: Value| {
+                    value
+                        .as_str()
+                        .and_then(|text| {
+                            let engine = &base64::engine::general_purpose::STANDARD;
+                            if text.bytes().any(|byte| byte.is_ascii_whitespace()) {
+                                engine
+                                    .decode(text.split_ascii_whitespace().collect::<alloc::string::String>())
+                                    .ok()
+                            } else {
+                                engine.decode(text).ok()
+                            }
+                        })
+                        .ok_or_else(|| JerDecodeErrorKind::InvalidJerOctetString {}.into())
+                },
+                self.stack
+            )
+            .map(T::from);
+        }
         decode_jer_value!(Self::octet_string_from_value, self.stack).map(T::from)
     }
 
@@ -392,45 +496,58 @@ impl crate::Decoder for Decoder {
         D: Fn(&mut Self::AnyDecoder<RC, EC>, usize, Tag) -> Result<FIELDS, Self::Error>,
         F: FnOnce(alloc::vec::Vec<FIELDS>) -> Result<SET, Self::Error>,
     {
-        let mut last = self
-            .stack
-            .pop()
-            .flatten()
-            .ok_or_else(JerDecodeErrorKind::eoi)?;
-        let value_map = last
-            .as_object_mut()
-            .ok_or_else(|| JerDecodeErrorKind::TypeMismatch {
+        if self.object_pair {
+            return Err(object_pair_error());
+        }
+        let instructions = core::mem::take(&mut self.instructions);
+        let strict_members = core::mem::take(&mut self.strict_members);
+        let last = self.stack.pop().flatten().ok_or_else(JerDecodeErrorKind::eoi)?;
+        let Value::Object(entries) = last else {
+            return Err(JerDecodeErrorKind::TypeMismatch {
                 needed: "object",
-                found: "unknown".into(),
-            })?;
-        let mut field_indices = SET::FIELDS
-            .iter()
-            .enumerate()
-            .collect::<alloc::vec::Vec<_>>();
-        let mut fields = alloc::vec![];
-        field_indices.sort_by_key(|(_, a)| a.tag_tree.smallest_tag());
-        for (index, field) in field_indices.into_iter() {
-            self.stack.push(value_map.remove(field.name));
-            fields.push((decode_fn)(self, index, field.tag)?);
-        }
-
-        for (index, field) in SET::EXTENDED_FIELDS
-            .iter()
-            .flat_map(|fields| fields.iter())
-            .enumerate()
+                found: alloc::format!("{last}"),
+            }
+            .into());
+        };
+        if strict_members
+            && entries.iter().any(|(name, _)| {
+                !SET::FIELDS
+                    .iter()
+                    .any(|field| rename(instructions.names, field.name) == name)
+            })
         {
-            self.stack.push(value_map.remove(field.name));
-            fields.push((decode_fn)(self, index + SET::FIELDS.len(), field.tag)?);
+            return Err(unknown_choice_member());
         }
+        let mut value_map = entries.into_iter().collect::<BTreeMap<_, _>>();
+        let mut field_indices = SET::FIELDS.iter().enumerate().collect::<alloc::vec::Vec<_>>();
+        let previous = core::mem::take(&mut self.sequence_array);
+        let result = (|| {
+            let mut fields = alloc::vec![];
+            field_indices.sort_by_key(|(_, a)| a.tag_tree.smallest_tag());
+            for (index, field) in field_indices.into_iter() {
+                self.stack
+                    .push(value_map.remove(rename(instructions.names, field.name)));
+                fields.push((decode_fn)(self, index, field.tag)?);
+            }
 
-        (field_fn)(fields)
+            for (index, field) in SET::EXTENDED_FIELDS.iter().flat_map(|fields| fields.iter()).enumerate() {
+                self.stack
+                    .push(value_map.remove(rename(instructions.names, field.name)));
+                fields.push((decode_fn)(self, index + SET::FIELDS.len(), field.tag)?);
+            }
+
+            (field_fn)(fields)
+        })();
+        self.sequence_array = previous;
+        result
     }
 
     fn decode_choice<D>(&mut self, _c: &Constraints) -> Result<D, Self::Error>
     where
         D: DecodeChoice,
     {
-        decode_jer_value!(|v| self.choice_from_value::<D>(v), self.stack)
+        let instructions = core::mem::take(&mut self.instructions).inherit(D::JER_INSTRUCTIONS);
+        decode_jer_value!(|v| self.choice_from_value::<D>(v, instructions), self.stack)
     }
 
     fn decode_optional<D: crate::Decode>(&mut self) -> Result<Option<D>, Self::Error> {
@@ -495,6 +612,9 @@ impl crate::Decoder for Decoder {
     >(
         &mut self,
     ) -> Result<Option<D>, Self::Error> {
+        if self.sequence_array {
+            return self.with_jer(Instructions::ARRAY, |decoder| decoder.decode_optional());
+        }
         self.decode_optional()
     }
 
@@ -523,18 +643,26 @@ impl Decoder {
             })?)
     }
 
-    fn enumerated_from_value<E: Enumerated>(value: Value) -> Result<E, DecodeError> {
-        let identifier = value
-            .as_str()
-            .ok_or_else(|| JerDecodeErrorKind::TypeMismatch {
-                needed: "enumerated item as string",
-                found: alloc::format!("{value}"),
-            })?;
-        Ok(E::from_identifier(identifier).ok_or_else(|| {
+    fn enumerated_from_value<E: Enumerated>(value: Value, instructions: Instructions) -> Result<E, DecodeError> {
+        let identifier = value.as_str().ok_or_else(|| JerDecodeErrorKind::TypeMismatch {
+            needed: "enumerated item as string",
+            found: alloc::format!("{value}"),
+        })?;
+        let variant = if let Some(text) = instructions.text {
+            E::VARIANTS
+                .iter()
+                .chain(E::EXTENDED_VARIANTS.unwrap_or_default())
+                .find(|variant| rename(text, variant.identifier()) == identifier)
+                .copied()
+        } else {
+            E::from_identifier(identifier)
+        };
+        variant.ok_or_else(|| {
             JerDecodeErrorKind::InvalidEnumDiscriminant {
-                discriminant: alloc::string::String::from(identifier),
+                discriminant: identifier.into(),
             }
-        })?)
+            .into()
+        })
     }
 
     fn integer_from_value<I: crate::types::IntegerType>(value: Value) -> Result<I, DecodeError> {
@@ -609,20 +737,23 @@ impl Decoder {
             .collect::<Result<alloc::vec::Vec<u32>, _>>()
             .ok()
             .and_then(|arcs| Oid::new(&arcs).map(ObjectIdentifier::from))
-            .ok_or_else(|| JerDecodeErrorKind::InvalidOIDString { value })?)
+            .ok_or_else(|| JerDecodeErrorKind::InvalidOIDString {
+                value: value.into_json().expect("OID is a JSON string"),
+            })?)
     }
 
     fn sequence_of_from_value<D: Decode>(
         &mut self,
         value: Value,
     ) -> Result<SequenceOf<D>, DecodeError> {
-        value
-            .as_array()
-            .ok_or_else(|| JerDecodeErrorKind::TypeMismatch {
+        let Value::Array(values) = value else {
+            return Err(JerDecodeErrorKind::TypeMismatch {
                 needed: "array",
                 found: alloc::format!("{value}"),
-            })?
-            .clone()
+            }
+            .into());
+        };
+        values
             .into_iter()
             .map(|v| {
                 self.stack.push(Some(v));
@@ -634,20 +765,40 @@ impl Decoder {
     fn set_of_from_value<D: Decode + Eq + core::hash::Hash>(
         &mut self,
         value: Value,
+        object: bool,
     ) -> Result<SetOf<D>, DecodeError> {
-        value
-            .as_array()
-            .ok_or_else(|| JerDecodeErrorKind::TypeMismatch {
+        if object {
+            let Value::Object(entries) = value else {
+                return Err(JerDecodeErrorKind::TypeMismatch {
+                    needed: "object",
+                    found: alloc::format!("{value}"),
+                }
+                .into());
+            };
+            let mut items = SetOf::with_capacity(entries.len());
+            for (key, value) in entries {
+                let mut decoder = Self::from_value(Value::Array(alloc::vec![Value::String(key), value]));
+                decoder.object_pair = true;
+                let item = D::decode(&mut decoder)?;
+                if decoder.object_pair {
+                    return Err(object_pair_error());
+                }
+                items.insert(item);
+            }
+            return Ok(items);
+        }
+        let Value::Array(values) = value else {
+            return Err(JerDecodeErrorKind::TypeMismatch {
                 needed: "array",
                 found: alloc::format!("{value}"),
-            })?
-            .clone()
-            .into_iter()
-            .try_fold(SetOf::new(), |mut acc, v| {
-                self.stack.push(Some(v));
-                acc.insert(D::decode(self)?);
-                Ok(acc)
-            })
+            }
+            .into());
+        };
+        values.into_iter().try_fold(SetOf::new(), |mut acc, v| {
+            self.stack.push(Some(v));
+            acc.insert(D::decode(self)?);
+            Ok(acc)
+        })
     }
 
     fn string_from_value(value: Value) -> Result<alloc::string::String, DecodeError> {
@@ -660,23 +811,50 @@ impl Decoder {
             .map(|n| n.into())?)
     }
 
-    fn choice_from_value<D>(&mut self, value: Value) -> Result<D, DecodeError>
+    fn choice_from_value<D>(&mut self, value: Value, instructions: Instructions) -> Result<D, DecodeError>
     where
         D: DecodeChoice,
     {
-        let tag = value
-            .as_object()
-            .ok_or_else(|| JerDecodeErrorKind::TypeMismatch {
+        if instructions.representation == Some(Representation::Unwrapped) {
+            let variants = [D::VARIANTS, D::EXTENDED_VARIANTS.unwrap_or_default()].concat();
+            let mut selected = None;
+            for &tag in variants::Variants::from_slice(&variants).iter() {
+                let mut decoder = Self::from_value(value.clone());
+                decoder.strict_members = true;
+                if let Ok(variant) = D::from_tag(&mut decoder, tag)
+                    && decoder.stack.is_empty()
+                {
+                    if selected.is_some() {
+                        return Err(DecodeError::custom("ambiguous JER UNWRAPPED CHOICE", crate::Codec::Jer));
+                    }
+                    selected = Some(variant);
+                }
+            }
+            return selected
+                .ok_or_else(|| DecodeError::custom("no matching JER UNWRAPPED CHOICE alternative", crate::Codec::Jer));
+        }
+        let Value::Object(entries) = value else {
+            return Err(JerDecodeErrorKind::TypeMismatch {
                 needed: "object",
                 found: alloc::format!("{value}"),
-            })?
-            .iter()
-            .next()
+            }
+            .into());
+        };
+        let tag = entries
+            .into_iter()
+            .rev()
+            .min_by(|(left, _), (right, _)| left.cmp(right))
             .and_then(|(k, v)| {
                 D::IDENTIFIERS
                     .iter()
                     .enumerate()
-                    .find(|id| id.1.eq_ignore_ascii_case(k))
+                    .find(|(_, identifier)| {
+                        if instructions.names.is_empty() {
+                            identifier.eq_ignore_ascii_case(&k)
+                        } else {
+                            rename(instructions.names, identifier) == k
+                        }
+                    })
                     .map(|(i, _)| (i, v))
             })
             .map_or(Tag::EOC, |(i, v)| {
@@ -686,7 +864,7 @@ impl Decoder {
                 .get(i)
                 {
                     Some(t) => {
-                        self.stack.push(Some(v.clone()));
+                        self.stack.push(Some(v));
                         *t
                     }
                     None => Tag::EOC,
@@ -837,4 +1015,25 @@ mod tests {
             }
         }
     }
+}
+
+fn member<'a>(entries: &'a [(alloc::string::String, Value)], name: &str) -> Option<&'a Value> {
+    entries
+        .iter()
+        .rev()
+        .find_map(|(key, value)| (key == name).then_some(value))
+}
+
+fn object_pair_error() -> DecodeError {
+    DecodeError::custom(
+        "JER OBJECT requires an unextensible SEQUENCE with two required components and a string key",
+        crate::Codec::Jer,
+    )
+}
+
+fn unknown_choice_member() -> DecodeError {
+    DecodeError::custom(
+        "unexpected object member in JER UNWRAPPED CHOICE alternative",
+        crate::Codec::Jer,
+    )
 }

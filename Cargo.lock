@@ -990,6 +990,7 @@ version = "0.30.0"
 dependencies = [
  "arc-slice",
  "asn1",
+ "base64",
  "bitvec",
  "bytes",
  "cfg-if",

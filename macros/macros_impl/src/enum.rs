@@ -181,6 +181,8 @@ impl Enum<'_> {
             quote!(false)
         };
 
+        let jer = self.config.jer.definition(crate_root);
+
         Ok(quote! {
             impl #impl_generics #crate_root::AsnType for #name #ty_generics #where_clause {
                 const TAG: #crate_root::types::Tag = {
@@ -194,6 +196,7 @@ impl Enum<'_> {
                     assert!(tag_tree.is_unique(), #error_message);
                     #return_val
                 };
+                #jer
                 #alt_identifier
                 #constraints_def
                 const IS_CHOICE: bool = #is_choice;
@@ -293,13 +296,20 @@ impl Enum<'_> {
                 quote!()
             };
 
+            let decode = quote!(decoder.decode_explicit_prefix::<#inner_name>(tag));
+            let decode = if self.config.jer.is_empty() {
+                decode
+            } else {
+                quote!(decoder.with_jer(<Self as #crate_root::AsnType>::JER_INSTRUCTIONS, |decoder| #decode))
+            };
+
             quote! {
                     #[derive(#crate_root::AsnType, #crate_root::Decode)]
                     #[rasn(choice)]
                     #automatic_tags_attr
                     #inner_type
 
-                    let value = decoder.decode_explicit_prefix::<#inner_name>(tag)?;
+                    let value = #decode?;
                     Ok(match value {
                         #(#variant_mapping),*
                     })
@@ -570,6 +580,11 @@ impl Enum<'_> {
                 quote! {
                     encoder.encode_explicit_prefix::<#inner_name>(<#name as #crate_root::AsnType>::TAG, &value, #crate_root::types::Identifier(Some(#inner_identifier)))
                 }
+            };
+            let encoder = if self.config.jer.is_empty() {
+                encoder
+            } else {
+                quote!(encoder.with_jer(<Self as #crate_root::AsnType>::JER_INSTRUCTIONS, |encoder| #encoder))
             };
             quote! {
                 #[derive(#crate_root::AsnType, #crate_root::Encode)]

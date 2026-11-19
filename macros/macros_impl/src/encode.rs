@@ -110,6 +110,12 @@ pub fn derive_struct_impl(
         }
     };
 
+    let encode_impl = if config.jer.is_empty() {
+        encode_impl
+    } else {
+        quote!(encoder.with_jer(<Self as #crate_root::AsnType>::JER_INSTRUCTIONS, |encoder| { #encode_impl }))
+    };
+
     let vars = fields_as_vars(&container.fields);
     Ok(quote! {
         #[allow(clippy::mutable_key_type)]

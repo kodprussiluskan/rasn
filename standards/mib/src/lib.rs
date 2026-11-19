@@ -116,7 +116,7 @@ pub mod system {
         ///
         /// For systems including OSI protocols, layers 5 and 6 may also
         /// be counted.
-        #[derive(Debug, PartialEq, PartialOrd, Ord, Eq, Hash)]
+        #[derive(Debug, Copy, PartialEq, PartialOrd, Ord, Eq, Hash)]
         pub struct Services(pub u8);
         access: ReadOnly,
         status: Current,
@@ -155,7 +155,7 @@ pub mod system {
 
         /// The auxiliary variable used for identifying instances of the
         /// columnar objects in the [`OrTable`].
-        #[derive(Debug, PartialEq, PartialOrd, Ord, Eq, Hash)]
+        #[derive(Debug, Copy, PartialEq, PartialOrd, Ord, Eq, Hash)]
         pub struct OrIndex(pub u32);
         access: NotAccessible,
         status: Current,
@@ -930,7 +930,7 @@ pub mod ip {
         /// The size of the largest IP datagram which this entity can
         /// re-assemble from incoming IP fragmented datagrams received on
         /// this interface.
-        #[derive(Debug, PartialEq, PartialOrd, Ord, Eq, Hash)]
+        #[derive(Debug, Copy, PartialEq, PartialOrd, Ord, Eq, Hash)]
         pub struct AdEntReasmMaxSize(pub u16);
         access: ReadOnly,
         status: Current,
@@ -1623,7 +1623,7 @@ pub mod tcp {
         value = [1, 3, 6, 1, 2, 1, 6, 13, 1, 2];
 
         /// The local port number for this TCP connection.
-        #[derive(Debug, PartialEq, PartialOrd, Ord, Eq, Hash)]
+        #[derive(Debug, Copy, PartialEq, PartialOrd, Ord, Eq, Hash)]
         pub struct ConnLocalPort(pub u16);
         access: ReadOnly,
         status: Current,
@@ -1637,7 +1637,7 @@ pub mod tcp {
         value = [1, 3, 6, 1, 2, 1, 6, 13, 1, 4];
 
         /// The remote port number for this TCP connection.
-        #[derive(Debug, PartialEq, PartialOrd, Ord, Eq, Hash)]
+        #[derive(Debug, Copy, PartialEq, PartialOrd, Ord, Eq, Hash)]
         pub struct ConnRemPort(pub u16);
         access: ReadOnly,
         status: Current,

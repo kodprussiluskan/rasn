@@ -351,7 +351,7 @@ pub struct MissingCrlIdentifier {
 /// - `3`: ISO 21177 Session Extension
 ///   - Not for direct application PDU consumption
 ///   - Enables session persistence beyond certificate lifetime
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=255"))]
 pub struct PduFunctionalType(pub u8);
 
@@ -445,7 +445,7 @@ pub enum ContributedExtensionBlockType {
 /// # Defined Values
 /// - `1` (IEEE1609): Extensions originating with IEEE 1609
 /// - `2` (ETSI): Extensions originating with ETSI TC ITS
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[rasn(delegate)]
 pub struct HeaderInfoContributorId(pub u8);
 

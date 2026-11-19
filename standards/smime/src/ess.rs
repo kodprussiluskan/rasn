@@ -93,7 +93,7 @@ pub struct EssSecurityLabel {
     pub security_categories: Option<SecurityCategories>,
 }
 
-#[derive(AsnType, Clone, Debug, Decode, Encode, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(AsnType, Clone, Copy, Debug, Decode, Encode, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[rasn(delegate)]
 pub struct SecurityClassification(pub u8);
 

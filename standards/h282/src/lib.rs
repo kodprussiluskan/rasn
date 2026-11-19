@@ -48,7 +48,7 @@ impl AudioInputsCapability {
     }
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("1..=255"))]
 pub struct AutoSlideDisplayTime(pub u8);
 
@@ -61,7 +61,7 @@ pub enum AutoSlideShowControl {
 }
 
 #[doc = " 100ths of a degree/sec"]
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=255"))]
 pub struct BackLight(pub u8);
 
@@ -111,7 +111,7 @@ impl CameraFilterCapability {
     }
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("1..=255"))]
 pub struct CameraFilterNumber(pub u8);
 
@@ -167,11 +167,11 @@ impl CameraLensCapability {
     }
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("1..=255"))]
 pub struct CameraLensNumber(pub u8);
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("1..=18000"))]
 pub struct CameraPanSpeed(pub u16);
 
@@ -207,7 +207,7 @@ pub enum CameraPannedToLimit {
 }
 
 /// 100ths of a degree/sec
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("1..=18000"))]
 pub struct CameraTiltSpeed(pub u16);
 
@@ -611,7 +611,7 @@ pub enum CurrentZoomPosition {
     Unknown,
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("1..=31"))]
 pub struct Day(pub u8);
 
@@ -855,7 +855,7 @@ impl DeviceEventNotifyIndication {
     }
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=127"))]
 pub struct DeviceID(pub u8);
 
@@ -1290,7 +1290,7 @@ impl FocusContinuous {
     }
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("-127..=127"))]
 pub struct FocusPosition(pub i8);
 
@@ -1298,11 +1298,11 @@ pub struct FocusPosition(pub i8);
 #[rasn(delegate, size("4..=255"))]
 pub struct H221NonStandardIdentifier(pub OctetString);
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=4294967295"))]
 pub struct Handle(pub u32);
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=23"))]
 pub struct Hour(pub u8);
 
@@ -1341,7 +1341,7 @@ impl IrisContinuous {
         }
     }
 }
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("-127..=127"))]
 pub struct IrisPosition(pub i8);
 
@@ -1352,43 +1352,43 @@ pub enum Key {
     H221NonStandard(H221NonStandardIdentifier),
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("1..=255"))]
 pub struct MaxBacklight(pub u8);
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("1..=1023"))]
 pub struct MaxNumberOfPrograms(pub u16);
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("1..=1024"))]
 pub struct MaxNumberOfSlides(pub u16);
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("1..=255"))]
 pub struct MaxSlideDisplayTime(pub u8);
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("1..=255"))]
 pub struct MaxWhiteBalance(pub u8);
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("1..=127"))]
 pub struct MinFocusPositionStepSize(pub u8);
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("1..=127"))]
 pub struct MinIrisPositionStepSize(pub u8);
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("1..=1000"))]
 pub struct MinZoomMagnificationStepSize(pub u16);
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("1..=1023"))]
 pub struct MinZoomPositionSetSize(pub u16);
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=59"))]
 pub struct Minute(pub u8);
 
@@ -1399,7 +1399,7 @@ pub enum Mode {
     Auto,
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("1..=12"))]
 pub struct Month(pub u8);
 
@@ -1495,7 +1495,7 @@ impl PanContinuous {
     }
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("-18000..=18000"))]
 pub struct PanPosition(pub i16);
 
@@ -1519,7 +1519,7 @@ impl PanPositionCapability {
     }
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("-1000..=1000"))]
 pub struct PanView(pub i16);
 
@@ -1572,7 +1572,7 @@ pub enum PositioningMode {
     Absolute,
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("1..=255"))]
 pub struct PresetNumber(pub u8);
 
@@ -1599,7 +1599,7 @@ impl ProgramDuration {
     }
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("1..=1023"))]
 pub struct ProgramNumber(pub u16);
 
@@ -1761,7 +1761,7 @@ impl SetZoomPosition {
     }
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=1023"))]
 pub struct SlideNumber(pub u16);
 
@@ -1982,7 +1982,7 @@ pub enum StatusAttributeIdentifier {
     GetNonStandardStatus(NonStandardIdentifier),
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=65535"))]
 pub struct StreamID(pub u16);
 
@@ -2060,7 +2060,7 @@ impl TiltContinuous {
     }
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("-18000..=18000"))]
 pub struct TiltPosition(pub i16);
 
@@ -2084,7 +2084,7 @@ impl TiltPositionCapability {
     }
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("-1000..=1000"))]
 pub struct TiltView(pub i16);
 #[doc = " Anonymous SET OF member "]
@@ -2135,11 +2135,11 @@ impl VideoInputsCapability {
     }
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=255"))]
 pub struct WhiteBalance(pub u8);
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("1980..=2999"))]
 pub struct Year(pub u16);
 
@@ -2169,10 +2169,10 @@ impl ZoomContinuous {
     }
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("10..=1000"))]
 pub struct ZoomMagnification(pub u16);
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("-1023..=1023"))]
 pub struct ZoomPosition(pub i16);

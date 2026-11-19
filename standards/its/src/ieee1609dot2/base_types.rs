@@ -23,7 +23,7 @@ pub const IEEE1609_DOT2_BASE_TYPES_OID: &Oid = Oid::const_new(&[
 // ***************************************************************************
 /// This atomic type is used in the definition of other data structures.
 /// It is for non-negative integers up to 7, i.e., (hex)07.
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[rasn(delegate, value("0..=7"))]
 pub struct Uint3(pub u8);
 /// This atomic type is used in the definition of other data structures.
@@ -702,7 +702,7 @@ delegate!(Uint16, Elevation);
 /// The integer in the latitude field is no more than 900,000,000 and
 /// no less than -900,000,000, except that the value 900,000,001 is used to
 /// indicate the latitude was not available to the sender.
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[rasn(delegate, value("-900000000..=900000001"))]
 pub struct NinetyDegreeInt(i32);
 
@@ -769,7 +769,7 @@ delegate!(NinetyDegreeInt, UnknownLatitude);
 /// - Minimum: -1,799,999,999
 /// - Maximum: 1,800,000,000
 /// - Special Value: 1,800,000,001 (indicates longitude not available to sender)
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[rasn(delegate, value("-1799999999..=1800000001"))]
 pub struct OneEightyDegreeInt(pub i32);
 

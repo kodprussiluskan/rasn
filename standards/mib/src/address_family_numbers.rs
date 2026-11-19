@@ -3,7 +3,7 @@ use rasn::{AsnType, Decode, Encode};
 
 /// The MIB definition of the internet assigned address family numbers. This is
 /// encoded as an `INTEGER`.
-#[derive(AsnType, Debug, Decode, Encode, PartialEq, PartialOrd, Ord, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, PartialOrd, Ord, Eq, Hash)]
 #[rasn(delegate)]
 pub struct AddressFamilyNumbers(pub u16);
 

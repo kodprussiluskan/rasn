@@ -11,7 +11,7 @@ pub const ETSI_TS102941_CRL_REQUEST_ID: ExtId = ExtId(1);
 pub const ETSI_TS102941_DELTA_CTL_REQUEST_ID: ExtId = ExtId(2);
 
 /// This type is used as an identifier for instances of ExtContent within an EXT-TYPE.
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=255"))]
 pub struct ExtId(pub u8);
 

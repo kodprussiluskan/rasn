@@ -1321,12 +1321,12 @@ pub enum Altimeter {
     AltimeterMetric(AltimeterMetric),
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("2200..=3200"))]
 pub struct AltimeterEnglish(pub u16);
 
 /// unit = Inches Mercury, Range (22.00 .. 32.00), resolution = 0.01
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("7500..=12500"))]
 pub struct AltimeterMetric(pub u16);
 
@@ -1355,7 +1355,7 @@ pub enum ClearanceType {
 #[rasn(delegate, size("4"))]
 pub struct Code(pub SequenceOf<CodeOctalDigit>);
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=7"))]
 pub struct CodeOctalDigit(pub u8);
 
@@ -1400,12 +1400,12 @@ impl DateTimeGroup {
     }
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("1..=31"))]
 pub struct Day(pub u8);
 
 /// unit = Day, Range (1..31), resolution = 1
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("1..=20"))]
 pub struct DegreeIncrement(pub u8);
 
@@ -1419,12 +1419,12 @@ pub enum Degrees {
     DegreesTrue(DegreesTrue),
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("1..=360"))]
 pub struct DegreesMagnetic(pub u16);
 
 /// unit = degree, Range (1..360), resolution = 1
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("1..=360"))]
 pub struct DegreesTrue(pub u16);
 
@@ -1457,7 +1457,7 @@ impl DepartureClearance {
     }
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("1..=150"))]
 pub struct DepartureMinimumInterval(pub u8);
 
@@ -1499,12 +1499,12 @@ pub enum Distance {
     DistanceKm(DistanceKm),
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=8000"))]
 pub struct DistanceKm(pub u16);
 
 /// unit = Kilometer, Range (0..2000), resolution = 0.25
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=9999"))]
 pub struct DistanceNm(pub u16);
 
@@ -1550,12 +1550,12 @@ impl DistanceSpecifiedDirectionTime {
     }
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("1..=500"))]
 pub struct DistanceSpecifiedKm(pub u16);
 
 /// unit = Kilometer, Range (1..500), resolution = 1
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("1..=250"))]
 pub struct DistanceSpecifiedNm(pub u8);
 
@@ -1682,7 +1682,7 @@ pub enum Frequency {
     FrequencySatChannel(FrequencySatChannel),
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("2850..=28000"))]
 pub struct FrequencyHf(pub u16);
 
@@ -1692,12 +1692,12 @@ pub struct FrequencyHf(pub u16);
 pub struct FrequencySatChannel(pub NumericString);
 
 /// Corresponds to a 12 digit telephone number
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("9000..=15999"))]
 pub struct FrequencyUhf(pub u16);
 
 /// unit = Megahertz, Range (225.000..399.975), resolution = 0.025
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("23600..=27398"))]
 pub struct FrequencyVhf(pub u16);
 
@@ -1826,7 +1826,7 @@ impl HoldAtWaypoint {
     }
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=100"))]
 pub struct Humidity(pub u8);
 
@@ -1879,7 +1879,7 @@ pub enum LatLonReportingPoints {
     LongitudeReportingPoints(LongitudeReportingPoints),
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=59"))]
 pub struct LatLonWholeMinutes(pub u8);
 
@@ -1900,7 +1900,7 @@ impl Latitude {
     }
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=90000"))]
 pub struct LatitudeDegrees(pub u32);
 
@@ -2002,7 +2002,7 @@ pub enum LatitudeType {
     LatitudeDMS(LatitudeDegreesMinutesSeconds),
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=89"))]
 pub struct LatitudeWholeDegrees(pub u8);
 
@@ -2015,17 +2015,17 @@ pub enum LegDistance {
     LegDistanceMetric(LegDistanceMetric),
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=50"))]
 pub struct LegDistanceEnglish(pub u8);
 
 /// unit = Nautical Mile, Range (0..50), resolution = 1
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("1..=128"))]
 pub struct LegDistanceMetric(pub u8);
 
 /// unit = Kilometer, Range (1..128), resolution = 1
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=10"))]
 pub struct LegTime(pub u8);
 
@@ -2048,17 +2048,17 @@ pub enum Level {
     BlockLevel(SequenceOf<LevelType>),
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("-60..=7000"))]
 pub struct LevelFeet(pub i16);
 
 /// unit = Feet, Range (-600..70000), resolution = 10
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("30..=700"))]
 pub struct LevelFlightLevel(pub u16);
 
 /// unit = Level (100 Feet), Range (030..700), resolution = 1
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("100..=2500"))]
 pub struct LevelFlightLevelMetric(pub u16);
 
@@ -2067,7 +2067,7 @@ pub struct LevelFlightLevelMetric(pub u16);
 #[rasn(delegate, size("2"))]
 pub struct LevelLevel(pub SequenceOf<Level>);
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("-30..=25000"))]
 pub struct LevelMeters(pub i16);
 
@@ -2184,7 +2184,7 @@ impl Longitude {
     }
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=180000"))]
 pub struct LongitudeDegrees(pub u32);
 
@@ -2272,24 +2272,24 @@ pub enum LongitudeType {
     LongitudeDms(LongitudeDegreesMinutesSeconds),
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=179"))]
 pub struct LongitudeWholeDegrees(pub u8);
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=5999"))]
 pub struct MinutesLatLon(pub u16);
 
 /// unit = Minute, Range (0..59.99), resolution = 0.01
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("1..=12"))]
 pub struct Month(pub u8);
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=63"))]
 pub struct MsgIdentificationNumber(pub u8);
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=63"))]
 pub struct MsgReferenceNumber(pub u8);
 
@@ -2312,7 +2312,7 @@ impl Navaid {
 #[rasn(delegate, size("1..=4"))]
 pub struct NavaidName(pub Ia5String);
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("1..=1024"))]
 pub struct PersonsOnBoard(pub u16);
 
@@ -2745,7 +2745,7 @@ impl RtaTime {
     }
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("1..=150"))]
 pub struct RtaTolerance(pub u8);
 
@@ -2758,12 +2758,12 @@ pub enum Rvr {
     RvrMeters(RVRMeters),
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=6100"))]
 pub struct RVRFeet(pub u16);
 
 /// unit = Feet, Range (0..6100), resolution = 1
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=1500"))]
 pub struct RVRMeters(pub u16);
 
@@ -2808,7 +2808,7 @@ impl ReportingPoints {
     }
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("1..=16"))]
 pub struct RevisionNumber(pub u8);
 
@@ -2881,7 +2881,7 @@ impl RouteClearance {
     }
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("1..=2"))]
 pub struct RouteClearanceIndex(pub u8);
 
@@ -2984,7 +2984,7 @@ pub enum RunwayConfiguration {
     None = 3,
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("1..=36"))]
 pub struct RunwayDirection(pub u8);
 
@@ -3002,7 +3002,7 @@ impl RunwayRVR {
 }
 
 /// unit = Meters (0..1500), resolution = 1
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=59"))]
 pub struct SecondsLatLon(pub u8);
 
@@ -3027,26 +3027,26 @@ pub enum Speed {
 }
 
 /// unit = Kilometers/Hour, Range (0..800), resolution = 1
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("-50..=2000"))]
 pub struct SpeedGround(pub i16);
 
 /// unit = Knots, Range (-50..2000), resolution = 1
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("-100..=4000"))]
 pub struct SpeedGroundMetric(pub i16);
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=400"))]
 pub struct SpeedIndicated(pub u16);
 
 /// unit = Knots, Range (0..400), resolution = 1
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=800"))]
 pub struct SpeedIndicatedMetric(pub u16);
 
 /// unit = Kilometers/Hour, Range (-100..4000), resolution = 1
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("500..=4000"))]
 pub struct SpeedMach(pub u16);
 
@@ -3067,12 +3067,12 @@ impl SpeedTime {
     }
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=2000"))]
 pub struct SpeedTrue(pub u16);
 
 /// unit = Knots, Range (0..2000), resolution = 1
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=4000"))]
 pub struct SpeedTrueMetric(pub u16);
 
@@ -3110,7 +3110,7 @@ impl SpeedTypeSpeedTypeSpeedTypeSpeed {
     }
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("-100..=100"))]
 pub struct Temperature(pub i8);
 
@@ -3193,7 +3193,7 @@ impl TimeDistanceToFromPosition {
     }
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=23"))]
 pub struct TimeHours(pub u8);
 
@@ -3209,7 +3209,7 @@ impl TimeLevel {
     }
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=59"))]
 pub struct TimeMinutes(pub u8);
 
@@ -3256,7 +3256,7 @@ impl TimePositionLevelSpeed {
     }
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=59"))]
 pub struct TimeSeconds(pub u8);
 
@@ -3427,7 +3427,7 @@ impl UnitNameFrequency {
     }
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=15"))]
 pub struct VersionNumber(pub u8);
 
@@ -3459,12 +3459,12 @@ pub enum VerticalRate {
     VerticalRateMetric(VerticalRateMetric),
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=3000"))]
 pub struct VerticalRateEnglish(pub u16);
 
 /// unit = Feet/Minute, Range (0..30000), resolution = 10
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=1000"))]
 pub struct VerticalRateMetric(pub u16);
 
@@ -3493,7 +3493,7 @@ impl WaypointSpeedLevel {
     }
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("1..=360"))]
 pub struct WindDirection(pub u16);
 
@@ -3506,12 +3506,12 @@ pub enum WindSpeed {
     WindSpeedMetric(WindSpeedMetric),
 }
 
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=255"))]
 pub struct WindSpeedEnglish(pub u8);
 
 /// unit = Knot, Range (0..255), resolution = 1
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("0..=511"))]
 pub struct WindSpeedMetric(pub u16);
 
@@ -3529,6 +3529,6 @@ impl Winds {
 }
 
 /// unit = Kilometer/Hour, Range (0..511), resolution = 1
-#[derive(AsnType, Debug, Clone, Decode, Encode, PartialEq, Eq, Hash)]
+#[derive(AsnType, Debug, Clone, Copy, Decode, Encode, PartialEq, Eq, Hash)]
 #[rasn(delegate, value("1996..=2095"))]
 pub struct Year(pub u16);

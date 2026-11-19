@@ -219,6 +219,21 @@ impl<'input> Decoder<'input> {
         crate::types::ObjectIdentifier::new(buffer)
             .ok_or_else(|| BerDecodeErrorKind::InvalidObjectIdentifier.into())
     }
+    /// Decodes the BER contents octets of a relative identifier (X.690 §8.20).
+    pub fn decode_relative_oid_from_bytes(&self, data: &[u8]) -> Result<types::RelativeOid> {
+        let mut parser = Parser::new(self.config, data);
+        let mut arcs = Vec::with_capacity(core::cmp::min(data.len(), 16));
+        while let Some(&octet) = parser.remaining().first() {
+            // X.690 §8.20.2 requires the shortest base-128 representation.
+            if octet == 0x80 {
+                return Err(BerDecodeErrorKind::InvalidObjectIdentifier.into());
+            }
+            arcs.push(parser.object_identifier_arc()?);
+        }
+        types::RelativeOid::new(arcs)
+            .ok_or_else(|| BerDecodeErrorKind::InvalidObjectIdentifier.into())
+    }
+
     /// Parses a GeneralizedTime in any of the forms X.680 allows, reading a
     /// value without a time zone as UTC.
     pub fn parse_any_generalized_time_string(
@@ -414,6 +429,11 @@ impl<'input> crate::Decoder for Decoder<'input> {
     fn decode_object_identifier(&mut self, tag: Tag) -> Result<crate::types::ObjectIdentifier> {
         let contents = self.parse_primitive_value(tag)?;
         self.decode_object_identifier_from_bytes(contents)
+    }
+
+    fn decode_relative_oid(&mut self, tag: Tag) -> Result<types::RelativeOid> {
+        let contents = self.parse_primitive_value(tag)?;
+        self.decode_relative_oid_from_bytes(contents)
     }
 
     fn decode_bit_string(

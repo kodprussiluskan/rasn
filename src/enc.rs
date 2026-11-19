@@ -173,6 +173,19 @@ pub trait Encoder<'encoder, const RCL: usize = 0, const ECL: usize = 0> {
         identifier: Identifier,
     ) -> Result<Self::Ok, Self::Error>;
 
+    /// Encode a `RELATIVE-OID` value.
+    fn encode_relative_oid(
+        &mut self,
+        _tag: Tag,
+        _value: &[u32],
+        _identifier: Identifier,
+    ) -> Result<Self::Ok, Self::Error> {
+        Err(Self::Error::custom(
+            "RELATIVE-OID is not supported",
+            self.codec(),
+        ))
+    }
+
     /// Encode a `INTEGER` value.
     fn encode_integer<I: IntegerType>(
         &mut self,
@@ -887,6 +900,26 @@ impl Encode for types::ObjectIdentifier {
     ) -> Result<(), E::Error> {
         encoder
             .encode_object_identifier(tag, self, identifier.or(Self::IDENTIFIER))
+            .map(drop)
+    }
+}
+
+impl Encode for types::RelativeOid {
+    fn encode_with_tag_and_constraints<'b, E: Encoder<'b>>(
+        &self,
+        encoder: &mut E,
+        tag: Tag,
+        _: &Constraints,
+        identifier: Identifier,
+    ) -> Result<(), E::Error> {
+        if self.is_empty() {
+            return Err(E::Error::custom(
+                "RELATIVE-OID requires at least one arc",
+                encoder.codec(),
+            ));
+        }
+        encoder
+            .encode_relative_oid(tag, self, identifier.or(Self::IDENTIFIER))
             .map(drop)
     }
 }

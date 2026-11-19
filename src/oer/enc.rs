@@ -762,6 +762,20 @@ impl<'buffer, const RFC: usize, const EFC: usize> crate::Encoder<'buffer>
         Ok(())
     }
 
+    fn encode_relative_oid(
+        &mut self,
+        tag: Tag,
+        value: &[u32],
+        _: Identifier,
+    ) -> Result<Self::Ok, Self::Error> {
+        let mut octets = Vec::new();
+        crate::ber::enc::relative_oid_as_bytes(value, &mut octets)?;
+        Self::encode_length(self.output, octets.len())?;
+        self.output.append(&mut octets);
+        self.extend(tag);
+        Ok(())
+    }
+
     fn encode_integer<I: IntegerType>(
         &mut self,
         tag: Tag,

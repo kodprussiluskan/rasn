@@ -232,6 +232,15 @@ impl crate::Encoder<'_> for Encoder {
         )
     }
 
+    fn encode_relative_oid(
+        &mut self,
+        tag: Tag,
+        value: &[u32],
+        identifier: Identifier,
+    ) -> Result<Self::Ok, Self::Error> {
+        self.encode_object_identifier(tag, value, identifier.or(Identifier::RELATIVE_OID))
+    }
+
     fn encode_integer<I: IntegerType>(
         &mut self,
         _tag: Tag,

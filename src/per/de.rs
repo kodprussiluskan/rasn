@@ -846,6 +846,13 @@ impl<'input, const RFC: usize, const EFC: usize> crate::Decoder for Decoder<'inp
         decoder.decode_object_identifier_from_bytes(&octets)
     }
 
+    fn decode_relative_oid(&mut self, _: Tag) -> Result<crate::types::RelativeOid> {
+        let open = self.decode_open_type()?;
+        let octets = open.octets();
+        let decoder = crate::ber::de::Decoder::new(&octets, crate::ber::de::DecoderOptions::ber());
+        decoder.decode_relative_oid_from_bytes(&octets)
+    }
+
     fn decode_bit_string(&mut self, _: Tag, constraints: &Constraints) -> Result<types::BitString> {
         let mut bit_string = types::BitString::default();
         let codec = self.codec();

@@ -207,6 +207,10 @@ impl crate::Decoder for Decoder {
         decode_jer_value!(Self::object_identifier_from_value, self.stack)
     }
 
+    fn decode_relative_oid(&mut self, _: Tag) -> Result<crate::types::RelativeOid, Self::Error> {
+        decode_jer_value!(Self::relative_oid_from_value, self.stack)
+    }
+
     fn decode_sequence<const RC: usize, const EC: usize, D, DF, F>(
         &mut self,
         _: Tag,
@@ -715,6 +719,18 @@ impl Decoder {
                 needed: "null",
                 found: alloc::format!("{value}"),
             })?)
+    }
+
+    fn relative_oid_from_value(value: Value) -> Result<crate::types::RelativeOid, DecodeError> {
+        value
+            .as_str()
+            .and_then(crate::types::RelativeOid::from_xml)
+            .ok_or_else(|| {
+                JerDecodeErrorKind::InvalidOIDString {
+                    value: alloc::format!("{value}").into(),
+                }
+                .into()
+            })
     }
 
     fn object_identifier_from_value(value: Value) -> Result<ObjectIdentifier, DecodeError> {

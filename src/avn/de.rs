@@ -440,6 +440,10 @@ impl crate::Decoder for Decoder {
         decode_avn_value!(Self::oid_from_value, self.stack)
     }
 
+    fn decode_relative_oid(&mut self, _: Tag) -> Result<crate::types::RelativeOid, Self::Error> {
+        decode_avn_value!(Self::relative_oid_from_value, self.stack)
+    }
+
     fn decode_bit_string(&mut self, _t: Tag, _c: &Constraints) -> Result<BitString, Self::Error> {
         decode_avn_value!(Self::bit_string_from_value, self.stack)
     }
@@ -871,6 +875,20 @@ impl Decoder {
     }
 
     fn oid_from_value(value: AvnValue) -> Result<ObjectIdentifier, DecodeError> {
+        let arcs = Self::oid_arcs_from_value(value)?;
+        Oid::new(&arcs).map(ObjectIdentifier::from).ok_or_else(|| {
+            DecodeError::from(AvnDecodeErrorKind::InvalidOid {
+                value: alloc::format!("{arcs:?}"),
+            })
+        })
+    }
+
+    fn relative_oid_from_value(value: AvnValue) -> Result<crate::types::RelativeOid, DecodeError> {
+        crate::types::RelativeOid::new(Self::oid_arcs_from_value(value)?)
+            .ok_or_else(|| AvnDecodeErrorKind::InvalidOid { value: "{}".into() }.into())
+    }
+
+    fn oid_arcs_from_value(value: AvnValue) -> Result<alloc::vec::Vec<u32>, DecodeError> {
         // OID is encoded as { arc1 arc2 ... } which parses as SequenceOf([Integer, ...])
         let arcs: alloc::vec::Vec<u32> = match value {
             AvnValue::Oid(arcs) => arcs,
@@ -893,11 +911,7 @@ impl Decoder {
                 }));
             }
         };
-        Oid::new(&arcs).map(ObjectIdentifier::from).ok_or_else(|| {
-            DecodeError::from(AvnDecodeErrorKind::InvalidOid {
-                value: alloc::format!("{arcs:?}"),
-            })
-        })
+        Ok(arcs)
     }
 
     fn bit_string_from_value(value: AvnValue) -> Result<BitString, DecodeError> {

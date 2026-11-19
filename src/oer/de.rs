@@ -600,6 +600,12 @@ impl<'input, const RFC: usize, const EFC: usize> crate::Decoder for Decoder<'inp
         ber_decoder.decode_object_identifier_from_bytes(self.extract_data_by_length(length)?)
     }
 
+    fn decode_relative_oid(&mut self, _: Tag) -> Result<crate::types::RelativeOid, Self::Error> {
+        let length = self.decode_length()?;
+        let ber_decoder = crate::ber::de::Decoder::new(&[], crate::ber::de::DecoderOptions::ber());
+        ber_decoder.decode_relative_oid_from_bytes(self.extract_data_by_length(length)?)
+    }
+
     fn decode_sequence<const RC: usize, const EC: usize, D, DF: FnOnce() -> D, F>(
         &mut self,
         _: Tag,

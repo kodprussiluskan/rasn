@@ -183,6 +183,80 @@ impl ops::DerefMut for Oid {
     }
 }
 
+/// A nonempty sequence of relative object identifier arcs (ASN.1 `RELATIVE-OID`).
+/// Unlike an object identifier, its first arc is unrestricted. Arcs fit in `u32`.
+#[derive(Clone, Debug, Eq, Hash, PartialEq, PartialOrd, Ord)]
+pub struct RelativeOid(alloc::borrow::Cow<'static, [u32]>);
+
+impl RelativeOid {
+    /// Creates a relative identifier, or `None` if there are no arcs.
+    pub fn new(arcs: impl Into<alloc::borrow::Cow<'static, [u32]>>) -> Option<Self> {
+        let arcs = arcs.into();
+        (!arcs.is_empty()).then_some(Self(arcs))
+    }
+
+    /// Parses the XML value notation shared by JER and XER (X.680 §33.3).
+    pub(crate) fn from_xml(value: &str) -> Option<Self> {
+        let arcs = value
+            .split('.')
+            .map(|component| {
+                let number = if let Some((name, suffix)) = component.split_once('(') {
+                    if !name.starts_with(|c: char| c.is_ascii_lowercase())
+                        || !name.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-')
+                        || name.ends_with('-')
+                        || name.contains("--")
+                    {
+                        return None;
+                    }
+                    suffix.strip_suffix(')')?
+                } else {
+                    component
+                };
+                if number.is_empty()
+                    || !number.bytes().all(|c| c.is_ascii_digit())
+                    || (number.len() > 1 && number.starts_with('0'))
+                {
+                    return None;
+                }
+                number.parse::<u32>().ok()
+            })
+            .collect::<Option<alloc::vec::Vec<_>>>()?;
+        Self::new(arcs)
+    }
+
+    /// Creates a relative identifier without checking that it is nonempty.
+    #[must_use]
+    pub const fn new_unchecked(arcs: alloc::borrow::Cow<'static, [u32]>) -> Self {
+        Self(arcs)
+    }
+}
+
+impl AsRef<[u32]> for RelativeOid {
+    fn as_ref(&self) -> &[u32] {
+        &self.0
+    }
+}
+
+impl ops::Deref for RelativeOid {
+    type Target = [u32];
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl core::fmt::Display for RelativeOid {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        for (index, arc) in self.0.iter().enumerate() {
+            if index != 0 {
+                f.write_str(".")?;
+            }
+            write!(f, "{arc}")?;
+        }
+        Ok(())
+    }
+}
+
 /// A global unique identifier that identifies an concept, such as a
 /// organisation, or encoding rules. The "owned" version of [`Oid`].
 #[derive(Clone, Debug, Eq, Hash, PartialEq, PartialOrd, Ord)]

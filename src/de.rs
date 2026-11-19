@@ -221,6 +221,13 @@ pub trait Decoder<const RCL: usize = 0, const ECL: usize = 0>: Sized {
         &mut self,
         tag: Tag,
     ) -> Result<types::ObjectIdentifier, Self::Error>;
+    /// Decode a `RELATIVE-OID` identified by `tag`.
+    fn decode_relative_oid(&mut self, _tag: Tag) -> Result<types::RelativeOid, Self::Error> {
+        Err(Self::Error::custom(
+            "RELATIVE-OID is not supported",
+            self.codec(),
+        ))
+    }
     /// Decode a `SEQUENCE` identified by `tag` from the available input. Returning
     /// a new `Decoder` containing the sequence's contents to be decoded.
     ///
@@ -758,6 +765,16 @@ impl Decode for types::ObjectIdentifier {
         _: &Constraints,
     ) -> Result<Self, D::Error> {
         decoder.decode_object_identifier(tag)
+    }
+}
+
+impl Decode for types::RelativeOid {
+    fn decode_with_tag_and_constraints<D: Decoder>(
+        decoder: &mut D,
+        tag: Tag,
+        _: &Constraints,
+    ) -> Result<Self, D::Error> {
+        decoder.decode_relative_oid(tag)
     }
 }
 

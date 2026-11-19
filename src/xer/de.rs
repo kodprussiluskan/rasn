@@ -555,6 +555,25 @@ impl crate::Decoder for Decoder {
         value
     }
 
+    fn decode_relative_oid(&mut self, _: Tag) -> Result<crate::types::RelativeOid, Self::Error> {
+        tag!(StartElement, self)?;
+        let value = match self.next_element() {
+            Some(XmlEvent::Characters(value)) => crate::types::RelativeOid::from_xml(&value)
+                .ok_or_else(|| {
+                    DecodeError::from(XerDecodeErrorKind::InvalidInput {
+                        details: "Invalid relative object identifier value.",
+                    })
+                }),
+            Some(elem) => Err(DecodeError::from(XerDecodeErrorKind::XmlTypeMismatch {
+                needed: "'.'-separated relative object identifier arcs",
+                found: alloc::format!("{elem:?}"),
+            })),
+            None => Err(error!(EndOfXmlInput)),
+        };
+        tag!(EndElement, self)?;
+        value
+    }
+
     fn decode_sequence<const RC: usize, const EC: usize, D, DF, F>(
         &mut self,
         _: Tag,

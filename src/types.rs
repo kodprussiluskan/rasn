@@ -36,7 +36,7 @@ pub use {
         identifier::Identifier,
         instance::InstanceOf,
         integer::{ConstrainedInteger, Integer, IntegerType},
-        oid::{ObjectIdentifier, Oid},
+        oid::{ObjectIdentifier, Oid, RelativeOid},
         open::Open,
         prefix::{Explicit, Implicit},
         strings::{
@@ -259,6 +259,7 @@ asn_type! {
     OctetString: OCTET_STRING,
     ObjectIdentifier: OBJECT_IDENTIFIER,
     Oid: OBJECT_IDENTIFIER,
+    RelativeOid: RELATIVE_OID,
     Utf8String: UTF8_STRING,
     UtcTime: UTC_TIME,
     GeneralizedTime: GENERALIZED_TIME,

@@ -910,6 +910,17 @@ impl<const RFC: usize, const EFC: usize> crate::Encoder<'_> for Encoder<RFC, EFC
         self.encode_octet_string(tag, &Constraints::default(), &buf, Identifier::EMPTY)
     }
 
+    fn encode_relative_oid(
+        &mut self,
+        tag: Tag,
+        oid: &[u32],
+        _: Identifier,
+    ) -> Result<Self::Ok, Self::Error> {
+        let mut buf = Vec::new();
+        crate::ber::enc::relative_oid_as_bytes(oid, &mut buf)?;
+        self.encode_octet_string(tag, &Constraints::default(), &buf, Identifier::EMPTY)
+    }
+
     fn encode_octet_string(
         &mut self,
         tag: Tag,

@@ -54,6 +54,17 @@ pub fn object_identifier_as_bytes(oid: &[u32], buffer: &mut Vec<u8>) -> Result<(
     Ok(())
 }
 
+/// Appends the BER contents octets of a relative object identifier (X.690 §8.20).
+pub fn relative_oid_as_bytes(arcs: &[u32], buffer: &mut Vec<u8>) -> Result<(), EncodeError> {
+    if arcs.is_empty() {
+        return Err(BerEncodeErrorKind::invalid_object_identifier(arcs.to_owned()).into());
+    }
+    for &arc in arcs {
+        write_arc(arc, buffer);
+    }
+    Ok(())
+}
+
 /// Appends an arc (§8.19.2): one octet when it is below 128, the base 128
 /// form otherwise.
 #[inline]
@@ -630,6 +641,18 @@ impl crate::Encoder<'_> for Encoder {
         let object_identifier = self.begin_value(Identifier::from_tag(tag, false));
         object_identifier_as_bytes(oid, &mut self.output)?;
         self.end_value(object_identifier);
+        Ok(())
+    }
+
+    fn encode_relative_oid(
+        &mut self,
+        tag: Tag,
+        value: &[u32],
+        _: types::Identifier,
+    ) -> Result<Self::Ok, Self::Error> {
+        let relative_oid = self.begin_value(Identifier::from_tag(tag, false));
+        relative_oid_as_bytes(value, &mut self.output)?;
+        self.end_value(relative_oid);
         Ok(())
     }
 

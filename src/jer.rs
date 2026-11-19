@@ -313,7 +313,7 @@ mod tests {
         round_trip_jer!(f32, f32::INFINITY, "\"INF\"");
         round_trip_jer!(f32, f32::NEG_INFINITY, "\"-INF\"");
 
-        assert!(round_trip_value!(f32, f32::NAN, "\"NAN\"").is_nan());
+        assert!(round_trip_value!(f32, f32::NAN, "\"NaN\"").is_nan());
 
         round_trip_jer!(f32, 1.0, "1.0");
         round_trip_jer!(f32, -1.0, "-1.0");
@@ -328,7 +328,7 @@ mod tests {
         round_trip_jer!(f64, f64::INFINITY, "\"INF\"");
         round_trip_jer!(f64, f64::NEG_INFINITY, "\"-INF\"");
 
-        assert!(round_trip_value!(f64, f64::NAN, "\"NAN\"").is_nan());
+        assert!(round_trip_value!(f64, f64::NAN, "\"NaN\"").is_nan());
 
         round_trip_jer!(f64, 1.0, "1.0");
         round_trip_jer!(f64, -1.0, "-1.0");

@@ -226,7 +226,7 @@ impl crate::Encoder<'_> for Encoder {
                 self.update_root_or_constructed(Value::String("-INF".into()))
             }
         } else if as_float.is_nan() {
-            self.update_root_or_constructed(Value::String("NAN".into()))
+            self.update_root_or_constructed(Value::String("NaN".into()))
         } else if as_float.is_zero() && as_float.is_sign_negative() {
             self.update_root_or_constructed(Value::String("-0".into()))
         } else if let Some(number) = as_float.to_f64().and_then(serde_json::Number::from_f64) {

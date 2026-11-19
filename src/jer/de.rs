@@ -699,7 +699,7 @@ impl Decoder {
                 "-0" => R::try_from_float(-0.0),
                 "INF" => R::try_from_float(f64::INFINITY),
                 "-INF" => R::try_from_float(f64::NEG_INFINITY),
-                "NAN" => R::try_from_float(f64::NAN),
+                "NaN" => R::try_from_float(f64::NAN),
                 _ => None,
             })
             .ok_or_else(|| {
